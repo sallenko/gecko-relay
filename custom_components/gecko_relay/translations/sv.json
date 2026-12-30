@@ -1,0 +1,67 @@
+{
+  "config": {
+    "abort": {
+      "single_instance_allowed": "Redan tillagd.",
+      "reconfigure_successful": "Sparat."
+    },
+    "error": {
+      "bad_address": "Ange en adress i ditt eget nät, till exempel 192.168.0.10.",
+      "no_server": "Ange ett servernamn."
+    },
+    "step": {
+      "user": {
+        "title": "Gecko Relay",
+        "description": "Adressen till in.touch2-lådan som sitter i din router.",
+        "data": {
+          "box": "Lådans IP-adress",
+          "server": "Geckos server"
+        }
+      },
+      "reconfigure": {
+        "title": "Gecko Relay",
+        "description": "Adressen till in.touch2-lådan som sitter i din router.",
+        "data": {
+          "box": "Lådans IP-adress",
+          "server": "Geckos server"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "last_sync": {
+        "name": "Badets klocka senast ställd"
+      },
+      "last_source": {
+        "name": "Klockan ställd av",
+        "state": {
+          "gecko": "Gecko",
+          "local": "Home Assistant"
+        }
+      },
+      "connections": {
+        "name": "Anslutningar till Gecko"
+      }
+    },
+    "binary_sensor": {
+      "server": {
+        "name": "Geckos server"
+      },
+      "box": {
+        "name": "in.touch2-lådan"
+      },
+      "clock": {
+        "name": "Egen klocka bekräftad"
+      }
+    },
+    "select": {
+      "mode": {
+        "name": "Läge",
+        "state": {
+          "gecko_first": "Gecko först",
+          "local_only": "Bara Home Assistant"
+        }
+      }
+    }
+  }
+}

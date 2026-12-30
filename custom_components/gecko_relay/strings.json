@@ -1,0 +1,67 @@
+{
+  "config": {
+    "abort": {
+      "single_instance_allowed": "Already added.",
+      "reconfigure_successful": "Saved."
+    },
+    "error": {
+      "bad_address": "Enter an address on your own network, such as 192.168.0.10.",
+      "no_server": "Enter a server name."
+    },
+    "step": {
+      "user": {
+        "title": "Gecko Relay",
+        "description": "The address of the in.touch2 box that is connected to your router.",
+        "data": {
+          "box": "Box IP address",
+          "server": "Gecko's server"
+        }
+      },
+      "reconfigure": {
+        "title": "Gecko Relay",
+        "description": "The address of the in.touch2 box that is connected to your router.",
+        "data": {
+          "box": "Box IP address",
+          "server": "Gecko's server"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "last_sync": {
+        "name": "Spa clock last set"
+      },
+      "last_source": {
+        "name": "Clock set by",
+        "state": {
+          "gecko": "Gecko",
+          "local": "Home Assistant"
+        }
+      },
+      "connections": {
+        "name": "Connections to Gecko"
+      }
+    },
+    "binary_sensor": {
+      "server": {
+        "name": "Gecko's server"
+      },
+      "box": {
+        "name": "in.touch2 box"
+      },
+      "clock": {
+        "name": "Own clock confirmed"
+      }
+    },
+    "select": {
+      "mode": {
+        "name": "Mode",
+        "state": {
+          "gecko_first": "Gecko first",
+          "local_only": "Home Assistant only"
+        }
+      }
+    }
+  }
+}

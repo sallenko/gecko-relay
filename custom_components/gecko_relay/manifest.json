@@ -1,0 +1,15 @@
+{
+  "domain": "gecko_relay",
+  "name": "Gecko Relay",
+  "codeowners": [
+    "@sallenko"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/sallenko/gecko-relay",
+  "integration_type": "service",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/sallenko/gecko-relay/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}
