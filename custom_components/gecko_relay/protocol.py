@@ -9,6 +9,9 @@ HELLO_START = b"<UNIID>"
 HELLO_REPLY = b"<ACKCM>UNIID</ACKCM>"
 PING = b"<PINGS>1</PINGS>"
 PONG = b"<PINGS>0</PINGS>"
+# What the server says to a sender that has not said hello
+PONG_UNKNOWN = b"<PINGS>2</PINGS>"
+SAY_HELLO_START = b"<BONJR>"
 TIME_REQUEST = b"<SYNCH>ATIME</SYNCH>"
 TIME_START = b"<SYNCH>TIMEA"
 TIME_END = b"</SYNCH>"
@@ -36,13 +39,18 @@ def question(data: bytes) -> Kind | None:
 
 def answer(data: bytes) -> Kind | None:
     """Return the kind of question this answers, or None for anything else."""
-    if data == PONG:
+    if data in (PONG, PONG_UNKNOWN):
         return Kind.PING
     if data == HELLO_REPLY:
         return Kind.HELLO
     if read_time(data) is not None:
         return Kind.TIME
     return None
+
+
+def wants_hello(data: bytes) -> bool:
+    """Tell if the server does not know who is sending."""
+    return data == PONG_UNKNOWN or data.startswith(SAY_HELLO_START)
 
 
 def read_time(data: bytes) -> tuple[datetime, int] | None:

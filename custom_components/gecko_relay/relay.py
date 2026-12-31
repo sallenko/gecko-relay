@@ -33,6 +33,7 @@ from .protocol import (
     build_time,
     question,
     read_time,
+    wants_hello,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -50,6 +51,7 @@ class Timing:
     misses: int = 3
     box_silent: float = 70.0
     check: float = 20.0
+    hello_again: float = 10.0
 
 
 @dataclass
@@ -117,6 +119,7 @@ class Relay:
         self._unanswered: set[Kind] = set()
         self._missed = 0
         self._registered = False
+        self._hello_sent = 0.0
         self._own_ping: asyncio.TimerHandle | None = None
         self._check: asyncio.TimerHandle | None = None
         self._task: asyncio.Task[None] | None = None
@@ -187,9 +190,9 @@ class Relay:
         if self._upstream is not None and self.server_ok:
             if kind is Kind.HELLO:
                 self._registered = True
-            elif not self._registered and self.state.hello is not None:
-                self._upstream.sendto(self.state.hello)
-                self._registered = True
+                self._hello_sent = time.monotonic()
+            elif not self._registered:
+                self._say_hello()
             self._upstream.sendto(data)
             self.counters.to_gecko += 1
             if kind is not None:
@@ -200,6 +203,13 @@ class Relay:
             self.counters.dropped += 1
         if not was_ok:
             self.changed()
+
+    def _say_hello(self) -> None:
+        """Register the box with the server on this connection."""
+        if self._upstream is not None and self.state.hello is not None:
+            self._upstream.sendto(self.state.hello)
+            self._registered = True
+            self._hello_sent = time.monotonic()
 
     def _wait_for(self, kind: Kind) -> None:
         if kind in self._pending:
@@ -238,9 +248,22 @@ class Relay:
 
     def _from_server(self, data: bytes) -> None:
         kind = answer(data)
-        if kind is not None and self._probe is not None and not self._probe.done():
+        unknown = wants_hello(data)
+        if (
+            (kind is not None or unknown)
+            and self._probe is not None
+            and not self._probe.done()
+        ):
             self._probe.set_result(None)
             return
+        if (
+            unknown
+            and self.box_ok
+            and time.monotonic() - self._hello_sent > self.timing.hello_again
+        ):
+            self._say_hello()
+        if unknown and kind is None:
+            self._missed = 0
         if kind is None:
             if self._box_addr is None:
                 self.counters.dropped += 1
@@ -349,7 +372,10 @@ class Relay:
             remote_addr=(address, port),
         )
         self._registered = self.box_ok and self.state.hello is not None
-        self._upstream.sendto((self._registered and self.state.hello) or PING)
+        if self._registered:
+            self._say_hello()
+        else:
+            self._upstream.sendto(PING)
         try:
             async with asyncio.timeout(self.timing.probe):
                 await self._probe
