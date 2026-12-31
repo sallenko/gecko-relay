@@ -9,6 +9,9 @@ Rules:
 - The relay itself only ever creates the hello answer, the ping, the ping answer
   and the time answer. It cannot create a command.
 - Only the box and Gecko's server are listened to.
+- The relay needs an address of its own. The box sends its answers to anyone with
+  the server's address to the server's port, so a Gecko integration that shares the
+  address gets no answers.
 """
 
 from __future__ import annotations
@@ -95,6 +98,7 @@ class _Protocol(asyncio.DatagramProtocol):
 class Relay:
     """The relay."""
 
+    address: str
     box: str
     server: str
     port: int
@@ -128,11 +132,11 @@ class Relay:
     # Start and stop
 
     async def start(self) -> None:
-        """Listen for the box. Raises OSError if the port is taken."""
+        """Listen for the box. Raises OSError if the address or port is not free."""
         loop = asyncio.get_running_loop()
         transport, protocol = await loop.create_datagram_endpoint(
             lambda: _Protocol(self._from_box),
-            local_addr=("0.0.0.0", self.port),  # noqa: S104
+            local_addr=(self.address, self.port),
             family=socket.AF_INET,
         )
         self._box_transport = transport

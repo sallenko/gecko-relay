@@ -6,22 +6,26 @@
     },
     "error": {
       "bad_address": "Enter an address on your own network, such as 192.168.0.10.",
-      "no_server": "Enter a server name."
+      "no_server": "Enter a server name.",
+      "not_on_this_computer": "This computer does not have that address. Add it to the computer first.",
+      "address_shared": "Home Assistant itself uses that address toward the box. Choose another one, or the Gecko integration loses the spa."
     },
     "step": {
       "user": {
         "title": "Gecko Relay",
-        "description": "The address of the in.touch2 box that is connected to your router.",
+        "description": "The relay needs an IP address of its own on this computer. It must not be the address that Home Assistant normally uses, because then the Gecko integration loses the spa.",
         "data": {
           "box": "Box IP address",
+          "address": "The relay's own IP address",
           "server": "Gecko's server"
         }
       },
       "reconfigure": {
         "title": "Gecko Relay",
-        "description": "The address of the in.touch2 box that is connected to your router.",
+        "description": "The relay needs an IP address of its own on this computer. It must not be the address that Home Assistant normally uses, because then the Gecko integration loses the spa.",
         "data": {
           "box": "Box IP address",
+          "address": "The relay's own IP address",
           "server": "Gecko's server"
         }
       }
@@ -62,6 +66,17 @@
           "local_only": "Home Assistant only"
         }
       }
+    }
+  },
+  "exceptions": {
+    "address_missing": {
+      "message": "Choose an IP address of its own for the relay: open the menu of this integration and select Reconfigure."
+    },
+    "address_shared": {
+      "message": "Home Assistant itself uses that address toward the box. Choose another one, or the Gecko integration loses the spa."
+    },
+    "address_not_free": {
+      "message": "{address} port {port} is not available. Check that the computer has the address and that nothing else uses the port."
     }
   }
 }

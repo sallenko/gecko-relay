@@ -1,7 +1,9 @@
 """Constants for Gecko Relay."""
 
 DOMAIN = "gecko_relay"
+GECKO_DOMAIN = "gecko"
 
+CONF_ADDRESS = "address"
 CONF_BOX = "box"
 CONF_SERVER = "server"
 

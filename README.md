@@ -6,7 +6,9 @@ A relay between an in.touch2 box and Gecko's server. It keeps the spa clock righ
 in.touch2 box  <->  Home Assistant  <->  Gecko's server  <->  the Gecko app outside your wifi
 ```
 
-**Experimental.** So far it has been tested only against a simulated box and server.
+**Experimental.** Tested briefly on one real box with version 0.1.1: the box accepted the relay, and the clock was set through it. The app outside the wifi has not been tested, and version 0.2.0 has been tested only against a simulated box and server.
+
+> **The relay needs an IP address of its own.** If it shares the address of Home Assistant, the Gecko integration loses the spa. That happened with version 0.1.1. The box most likely takes Home Assistant for Gecko's server and sends its answers to the relay. Version 0.2.0 refuses to start with a shared address.
 
 ## What it does
 
@@ -29,10 +31,10 @@ Everything else, such as traffic from the app, needs Gecko's server.
 - It never changes the contents of a message, and it cannot create a command to the spa.
 - It never stores commands or sends them again. A command that cannot be delivered at once is dropped.
 - It does not log or show the contents.
-- It listens only to the box and to Gecko's server.
+- It listens only on its own address, and only to the box and to Gecko's server.
 - It does not send the time unless the computer's clock is confirmed to be set from the network.
 
-The Gecko integration talks to the box directly on your own network and is not affected.
+The Gecko integration still talks to the box directly on your own network. The relay is not part of that.
 
 ## Entities
 
@@ -50,17 +52,29 @@ The Gecko integration talks to the box directly on your own network and is not a
 
 ## Requirements
 
-- Home Assistant with a fixed IP address, and UDP port 10022 free. In Docker, use host networking.
+- An extra IP address on the computer that runs Home Assistant, used only by the relay. It must be free, and your router must not give it to another device.
+- UDP port 10022 free on that address. In Docker, use host networking.
 - A router where you can point one name to another address.
 
 ## Set up
 
-1. Add this repository in HACS as an Integration, download it and restart Home Assistant.
-2. Settings > Devices & services > Add integration > Gecko Relay. Enter the IP address of the box.
-3. In the router, point `intouch.geckoal.com` to the IP address of Home Assistant.
-4. Disconnect the power to the box for 10 seconds. It looks up the address only when it starts.
+1. Add the extra address to the computer. For a test on Linux, with your own address and network interface:
 
-To go back, remove the name from the router and restart the box.
+   ```
+   sudo ip addr add 192.168.0.62/32 dev eth0
+   ```
+
+   Use `/32`, so that Home Assistant keeps using its normal address. The address is gone after a restart of the computer. To keep it, add it in the network settings of the computer.
+2. Add this repository in HACS as an Integration, download it and restart Home Assistant.
+3. Settings > Devices & services > Add integration > Gecko Relay. Enter the IP address of the box and the relay's own address.
+4. Check that the entity *Gecko's server* is on.
+5. In the router, point `intouch.geckoal.com` to the relay's own address.
+6. Disconnect the power to the box for 10 seconds. It looks up the address only when it starts.
+7. Check that the entity *in.touch2 box* is on, and that the Gecko integration connects to the spa again within 3 minutes.
+
+To go back, restore the name in the router and restart the box.
+
+**Updating from 0.1:** add the extra address, then select Reconfigure for the integration.
 
 ## Limitations
 

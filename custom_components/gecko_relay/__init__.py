@@ -8,13 +8,23 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from .address import address_toward
 from .clock import clock_is_synchronized
-from .const import CONF_BOX, CONF_SERVER, DOMAIN, MODE_GECKO_FIRST, MODES, PORT
+from .const import (
+    CONF_ADDRESS,
+    CONF_BOX,
+    CONF_SERVER,
+    DOMAIN,
+    GECKO_DOMAIN,
+    MODE_GECKO_FIRST,
+    MODES,
+    PORT,
+)
 from .relay import Relay, State
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.SELECT, Platform.SENSOR]
@@ -50,6 +60,19 @@ def _load(saved: dict[str, Any] | None) -> State:
 
 async def async_setup_entry(hass: HomeAssistant, entry: RelayConfigEntry) -> bool:
     """Start the relay."""
+    address = entry.data.get(CONF_ADDRESS)
+    if address is None:
+        raise ConfigEntryError(
+            translation_domain=DOMAIN, translation_key="address_missing"
+        )
+    if (
+        hass.config_entries.async_entries(GECKO_DOMAIN)
+        and await hass.async_add_executor_job(address_toward, entry.data[CONF_BOX])
+        == address
+    ):
+        raise ConfigEntryError(
+            translation_domain=DOMAIN, translation_key="address_shared"
+        )
     store = _store(hass, entry.entry_id)
     state = _load(await store.async_load())
     signal = f"{DOMAIN}_{entry.entry_id}"
@@ -72,6 +95,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: RelayConfigEntry) -> boo
         async_dispatcher_send(hass, signal)
 
     relay = Relay(
+        address=address,
         box=entry.data[CONF_BOX],
         server=entry.data[CONF_SERVER],
         port=PORT,
@@ -84,7 +108,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: RelayConfigEntry) -> boo
     try:
         await relay.start()
     except OSError as err:
-        raise ConfigEntryNotReady(f"Port {PORT} is in use") from err
+        raise ConfigEntryNotReady(
+            translation_domain=DOMAIN,
+            translation_key="address_not_free",
+            translation_placeholders={"address": address, "port": str(PORT)},
+        ) from err
 
     async def stop() -> None:
         await relay.stop()

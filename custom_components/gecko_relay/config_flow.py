@@ -6,43 +6,65 @@ from typing import Any
 import voluptuous as vol
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 
-from .const import CONF_BOX, CONF_SERVER, DEFAULT_SERVER, DOMAIN
+from .address import address_toward, is_on_this_computer
+from .const import (
+    CONF_ADDRESS,
+    CONF_BOX,
+    CONF_SERVER,
+    DEFAULT_SERVER,
+    DOMAIN,
+    GECKO_DOMAIN,
+)
+
+FIELDS = (CONF_BOX, CONF_ADDRESS, CONF_SERVER)
+
+
+def _is_private(address: str) -> bool:
+    try:
+        return IPv4Address(address).is_private
+    except AddressValueError:
+        return False
 
 
 class RelayConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Ask for the address of the box."""
+    """Ask for the addresses."""
 
     VERSION = 1
+
+    async def _errors(self, values: dict[str, str]) -> dict[str, str]:
+        box, address = values[CONF_BOX], values[CONF_ADDRESS]
+        if not _is_private(box):
+            return {CONF_BOX: "bad_address"}
+        if not _is_private(address):
+            return {CONF_ADDRESS: "bad_address"}
+        if not values[CONF_SERVER]:
+            return {CONF_SERVER: "no_server"}
+        if not await self.hass.async_add_executor_job(is_on_this_computer, address):
+            return {CONF_ADDRESS: "not_on_this_computer"}
+        if (
+            self.hass.config_entries.async_entries(GECKO_DOMAIN)
+            and await self.hass.async_add_executor_job(address_toward, box) == address
+        ):
+            return {CONF_ADDRESS: "address_shared"}
+        return {}
 
     async def _step(
         self, step_id: str, user_input: dict[str, Any] | None, shown: dict[str, Any]
     ) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
-            box = user_input[CONF_BOX].strip()
-            server = user_input[CONF_SERVER].strip()
-            shown = {CONF_BOX: box, CONF_SERVER: server}
-            try:
-                valid = IPv4Address(box).is_private
-            except AddressValueError:
-                valid = False
-            if not valid:
-                errors[CONF_BOX] = "bad_address"
-            elif not server:
-                errors[CONF_SERVER] = "no_server"
-            elif step_id == "reconfigure":
+            shown = {key: user_input[key].strip() for key in FIELDS}
+            errors = await self._errors(shown)
+            if not errors and step_id == "reconfigure":
                 return self.async_update_reload_and_abort(
                     self._get_reconfigure_entry(), data=shown
                 )
-            else:
+            if not errors:
                 return self.async_create_entry(title="Gecko Relay", data=shown)
         return self.async_show_form(
             step_id=step_id,
             data_schema=self.add_suggested_values_to_schema(
-                vol.Schema(
-                    {vol.Required(CONF_BOX): str, vol.Required(CONF_SERVER): str}
-                ),
-                shown,
+                vol.Schema({vol.Required(key): str for key in FIELDS}), shown
             ),
             errors=errors,
         )

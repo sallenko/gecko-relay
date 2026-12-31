@@ -6,22 +6,26 @@
     },
     "error": {
       "bad_address": "Ange en adress i ditt eget nät, till exempel 192.168.0.10.",
-      "no_server": "Ange ett servernamn."
+      "no_server": "Ange ett servernamn.",
+      "not_on_this_computer": "Den här datorn har inte den adressen. Lägg till den på datorn först.",
+      "address_shared": "Home Assistant använder själv den adressen mot lådan. Välj en annan, annars tappar Gecko-integrationen badet."
     },
     "step": {
       "user": {
         "title": "Gecko Relay",
-        "description": "Adressen till in.touch2-lådan som sitter i din router.",
+        "description": "Förmedlingen behöver en egen IP-adress på den här datorn. Det får inte vara adressen som Home Assistant normalt använder, för då tappar Gecko-integrationen badet.",
         "data": {
           "box": "Lådans IP-adress",
+          "address": "Förmedlingens egen IP-adress",
           "server": "Geckos server"
         }
       },
       "reconfigure": {
         "title": "Gecko Relay",
-        "description": "Adressen till in.touch2-lådan som sitter i din router.",
+        "description": "Förmedlingen behöver en egen IP-adress på den här datorn. Det får inte vara adressen som Home Assistant normalt använder, för då tappar Gecko-integrationen badet.",
         "data": {
           "box": "Lådans IP-adress",
+          "address": "Förmedlingens egen IP-adress",
           "server": "Geckos server"
         }
       }
@@ -62,6 +66,17 @@
           "local_only": "Bara Home Assistant"
         }
       }
+    }
+  },
+  "exceptions": {
+    "address_missing": {
+      "message": "Välj en egen IP-adress för förmedlingen: öppna menyn för den här integrationen och välj Reconfigure."
+    },
+    "address_shared": {
+      "message": "Home Assistant använder själv den adressen mot lådan. Välj en annan, annars tappar Gecko-integrationen badet."
+    },
+    "address_not_free": {
+      "message": "{address} port {port} är inte tillgänglig. Kontrollera att datorn har adressen och att inget annat använder porten."
     }
   }
 }
