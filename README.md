@@ -6,9 +6,11 @@ A relay between an in.touch2 box and Gecko's server. It keeps the spa clock righ
 in.touch2 box  <->  Home Assistant  <->  Gecko's server  <->  the Gecko app outside your wifi
 ```
 
-**Experimental.** Tested briefly on one real box with version 0.1.1: the box accepted the relay, and the clock was set through it. The app outside the wifi has not been tested, and version 0.2.0 has been tested only against a simulated box and server.
+**Experimental.** Tested briefly on one real box with version 0.1.1: the box accepted the relay, and the clock was set through it. The app outside the wifi has not been tested, and later versions have been tested only against a simulated box and server.
 
-> **The relay needs an IP address of its own.** If it shares the address of Home Assistant, the Gecko integration loses the spa. That happened with version 0.1.1. The box most likely takes Home Assistant for Gecko's server and sends its answers to the relay. Version 0.2.0 refuses to start with a shared address.
+> **The relay needs an IP address of its own.** If it shares the address of Home Assistant, the Gecko integration loses the spa. That happened with version 0.1.1. The box most likely takes Home Assistant for Gecko's server and sends its answers to the relay. Since version 0.2.0 the relay refuses to start with a shared address.
+>
+> **Do not use a version before 0.2.1.** They could register the spa with Gecko even if the box did not use the relay. The app then stops working outside the wifi until the box is restarted.
 
 ## What it does
 
@@ -43,7 +45,7 @@ The Gecko integration still talks to the box directly on your own network. The r
 | Spa clock last set | When the box last got the time |
 | Clock set by | Gecko or Home Assistant |
 | Gecko's server | If the server answers |
-| in.touch2 box | If the box has been heard in the last 70 seconds |
+| in.touch2 box | If the box uses the relay: it has said hello, or asked something at least twice, and been heard in the last 70 seconds |
 | Own clock confirmed | If the computer's clock is set from the network |
 | Connections to Gecko | Number of new connections since the start |
 | Mode | *Gecko first*, or *Home Assistant only* (nothing is passed on, for testing) |

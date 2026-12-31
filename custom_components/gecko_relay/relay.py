@@ -118,6 +118,7 @@ class Relay:
         self._box_transport: asyncio.DatagramTransport | None = None
         self._box_addr: tuple[str, int] | None = None
         self._box_heard: float | None = None
+        self._box_confirmed = False
         self._upstream: asyncio.DatagramTransport | None = None
         self._pending: dict[Kind, asyncio.TimerHandle] = {}
         self._unanswered: set[Kind] = set()
@@ -170,7 +171,16 @@ class Relay:
 
     @property
     def box_ok(self) -> bool:
-        """Tell if the box has been heard recently."""
+        """Tell if the box uses the relay.
+
+        A box that does so says hello, or asks something at least every 20 seconds.
+        One single message is not enough: the box can send that here even if it
+        uses Gecko's server directly, and then it must not be registered from here.
+        """
+        return self._box_confirmed and self._heard_recently
+
+    @property
+    def _heard_recently(self) -> bool:
         return (
             self._box_heard is not None
             and time.monotonic() - self._box_heard < self.timing.box_silent
@@ -183,15 +193,20 @@ class Relay:
             self.counters.ignored += 1
             return
         was_ok = self.box_ok
-        self._box_addr = addr
-        self._box_heard = time.monotonic()
         kind = question(data)
+        if kind is None and not was_ok:
+            self.counters.dropped += 1
+            return
+        if kind is not None:
+            self._box_confirmed = kind is Kind.HELLO or self._heard_recently
+            self._box_heard = time.monotonic()
+            self._box_addr = addr
         if kind is Kind.HELLO and data != self.state.hello:
             self.state.hello = data
             self.save()
         if kind is not None:
             self._unanswered.discard(kind)
-        if self._upstream is not None and self.server_ok:
+        if self._upstream is not None and self.server_ok and self.box_ok:
             if kind is Kind.HELLO:
                 self._registered = True
                 self._hello_sent = time.monotonic()
@@ -205,7 +220,7 @@ class Relay:
             self._answer(kind)
         else:
             self.counters.dropped += 1
-        if not was_ok:
+        if self.box_ok != was_ok:
             self.changed()
 
     def _say_hello(self) -> None:
@@ -269,10 +284,10 @@ class Relay:
         if unknown and kind is None:
             self._missed = 0
         if kind is None:
-            if self._box_addr is None:
-                self.counters.dropped += 1
-            else:
+            if self.box_ok:
                 self._to_box(data)
+            else:
+                self.counters.dropped += 1
             return
         self._missed = 0
         if self._own_ping is not None:
